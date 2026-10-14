@@ -470,62 +470,70 @@
   ============================ -->
 
   <script>
-    /*
-     * Retrieve the most recent GitHub commit date.
-     *
-     * This currently assumes that the myresume repository is publicly
-     * accessible. The known private-repository 404 remains visible to
-     * Playwright until repository visibility is addressed.
-     */
-    async function setLastUpdatedFromGitHub() {
-      const owner = "vivaciousdove";
-      const repo = "myresume";
-      const element = document.getElementById("lastUpdated");
+  /*
+   * Retrieve the most recent GitHub commit date.
+   *
+   * The myresume repository is publicly accessible.
+   * If the GitHub API is unavailable or returns invalid data,
+   * display a neutral fallback instead of an inaccurate date.
+   */
+  async function setLastUpdatedFromGitHub() {
+    const owner = "vivaciousdove";
+    const repo = "myresume";
+    const element = document.getElementById("lastUpdated");
 
-      try {
-        const response = await fetch(
-          `https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`,
-          {
-            headers: {
-              Accept: "application/vnd.github+json"
-            }
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(
-            `GitHub API request failed with status ${response.status}`
-          );
-        }
-
-        const data = await response.json();
-
-        const isoDate =
-          data?.[0]?.commit?.committer?.date ||
-          data?.[0]?.commit?.author?.date;
-
-        if (!isoDate) {
-          throw new Error("No commit date returned by GitHub");
-        }
-
-        const date = new Date(isoDate);
-
-        element.textContent = date.toLocaleDateString(undefined, {
-          year: "numeric",
-          month: "short",
-          day: "numeric"
-        });
-
-      } catch (error) {
-        element.textContent = new Date().toLocaleDateString(undefined, {
-          year: "numeric",
-          month: "short",
-          day: "numeric"
-        });
-      }
+    if (!element) {
+      return;
     }
 
-    setLastUpdatedFromGitHub();
+    // Default state while the request is pending.
+    element.textContent = "Unavailable";
+
+    try {
+      const response = await fetch(
+        `https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`,
+        {
+          headers: {
+            Accept: "application/vnd.github+json"
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `GitHub API request failed with status ${response.status}`
+        );
+      }
+
+      const data = await response.json();
+
+      const isoDate =
+        data?.[0]?.commit?.committer?.date ||
+        data?.[0]?.commit?.author?.date;
+
+      if (!isoDate) {
+        throw new Error("No commit date returned by GitHub");
+      }
+
+      const date = new Date(isoDate);
+
+      if (Number.isNaN(date.getTime())) {
+        throw new Error("Invalid commit date returned by GitHub");
+      }
+
+      element.textContent = date.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+
+    } catch (error) {
+      // Keep the neutral fallback; never substitute today's date.
+      element.textContent = "Unavailable";
+    }
+  }
+
+  setLastUpdatedFromGitHub();
   </script>
 
 
