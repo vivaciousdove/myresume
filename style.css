@@ -270,6 +270,34 @@ li {
   margin-bottom: 3px;
 }
 
+/* ============================
+   SELECTED ENGINEERING PROJECTS
+============================ */
+
+.project-item {
+  margin-bottom: 14px;
+}
+
+.project-item h3 {
+  margin: 0 0 4px;
+}
+
+.project-item p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.project-item h3 a {
+  font-weight: 700;
+}
+
+.project-item h3 a:hover {
+  text-decoration: underline;
+}
+
+.project-item:last-child {
+  margin-bottom: 0;
+}
 
 /* ============================
    FOOTER
@@ -384,60 +412,235 @@ body.dark #themeToggle:hover {
 
 @media print {
 
+  /* PAGE CONFIGURATION */
+
   @page {
-    margin: 0.6in;
+    size: Letter portrait;
+    margin: 0.5in;
   }
+
+  /* PRINT TYPOGRAPHY */
 
   html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
+    font-family: Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.25;
+    margin: 0;
+    padding: 0;
   }
 
   .container {
     max-width: none;
+    width: 100%;
+    margin: 0;
     padding: 0;
     background: #ffffff !important;
   }
 
-  .resume-header {
-    border-bottom: 1px solid #000000;
-    padding-bottom: 10px;
-  }
+  /* HIDE WEBSITE-ONLY CONTENT */
 
+  .resume-actions,
   .btn-primary,
   #themeToggle,
   #viewCount,
-  #lastUpdated {
+  #lastUpdated,
+  .skill-purpose,
+  .website-only,
+  footer {
     display: none !important;
   }
+
+  /* HEADER */
+
+  .resume-header {
+    margin: 0 0 6pt;
+    padding-bottom: 5pt;
+    border-bottom: 1px solid #000000;
+  }
+
+  .resume-header h1 {
+    font-size: 20pt;
+    line-height: 1.1;
+    margin: 0 0 3pt;
+  }
+
+  .headline {
+    font-size: 11pt;
+    margin: 0 0 3pt;
+  }
+
+  .location {
+    font-size: 10pt;
+    margin: 0 0 3pt;
+    color: #000000 !important;
+  }
+
+  /* Compact horizontal contact information */
+
+  .contact-links {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8pt;
+    font-size: 10pt;
+    margin: 0 0 3pt;
+    color: #000000 !important;
+  }
+
+  .contact-links a,
+  .contact-links span {
+    display: inline-block;
+    white-space: nowrap;
+    color: #000000 !important;
+  }
+
+  /* LINKS */
 
   a {
     color: #000000 !important;
     text-decoration: none;
   }
 
-  h2 {
-    color: #000000 !important;
-    border-bottom-color: #000000;
+  /* SECTION HEADINGS */
+
+  section {
+    margin-top: 8pt;
   }
 
+  h2 {
+    font-size: 12pt;
+    margin: 0 0 4pt;
+    padding-bottom: 2pt;
+    color: #000000 !important;
+    border-bottom: 1px solid #000000;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h3 {
+    font-size: 11pt;
+    margin: 0 0 2pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* PARAGRAPHS */
+
+  p {
+    margin: 0 0 4pt;
+    line-height: 1.25;
+  }
+
+  /* SKILLS */
+
   .skill-group {
+    margin: 0 0 8pt;
+    padding: 0;
     border: none;
+    border-radius: 0;
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .skill-group h3 {
+    margin: 0 0 1pt;
+  }
+
+  .skill-group p {
+    margin: 0;
+  }
+
+  /* PROFESSIONAL EXPERIENCE */
+
+  .experience {
+    margin: 0 0 6pt;
+    padding: 0;
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .experience-meta {
+    font-size: 10pt;
+    margin: 0 0 3pt;
+    color: #000000 !important;
+    break-after: avoid;
+  }
+
+  .experience > p:not(.experience-meta) {
+    max-width: none;
+  }
+
+  /* BULLET LISTS */
+
+  ul {
+    margin: 3pt 0 0 14pt;
+    padding: 0;
+  }
+
+  li {
+    margin-bottom: 3pt;
+    line-height: 1.25;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Give the current role more space on page one. */
+  section:has(+ #engineering-projects) .experience li + li {
+    margin-top: 5pt;
+  }
+
+  /* EDUCATION */
+
+  .education-item {
+    margin-bottom: 5pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .education-item h3 {
+    margin-bottom: 1pt;
+  }
+
+  /* SELECTED ENGINEERING PROJECTS */
+
+  #engineering-projects {
+    page-break-before: always;
+    break-before: page;
+    margin-top: 0;
+  }
+
+  .project-item {
+    margin: 0 0 6pt;
     padding: 0;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  .experience,
-  .education-item {
-    break-inside: avoid;
-    page-break-inside: avoid;
+  .project-item h3 {
+    font-size: 11pt;
+    margin: 0 0 1pt;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
-  .skill-purpose,
-  .experience-meta,
-  footer {
+  .project-item h3 a {
     color: #000000 !important;
+    text-decoration: none;
   }
+
+  .project-item p {
+    font-size: 10.5pt;
+    line-height: 1.25;
+    margin: 0;
+  }
+
+  .project-item:last-child {
+    margin-bottom: 0;
+  }
+
 }

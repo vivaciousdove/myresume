@@ -49,7 +49,7 @@ test.describe('Resume site - smoke + quality gate', () => {
 
     // Validate the source-of-truth professional headline.
     await expect(page.locator('body')).toContainText(
-      /QA Automation Engineer\s*\|\s*Software Development Engineer in Test/i
+      /QA Automation Engineer\s*•\s*Software Development Engineer in Test/i
     );
 
     // =====================================================
@@ -139,13 +139,50 @@ test.describe('Resume site - smoke + quality gate', () => {
     // HTTP / CONSOLE QUALITY GATE
     // =====================================================
 
-    // Allow the asynchronous GitHub date request to settle.
-    // The displayed value must be a date or neutral fallback.
-    await expect(page.locator('#lastUpdated')).not.toBeEmpty();
+    // =====================================================
+    // RESUME REVISION DATE VALIDATION
+    // =====================================================
 
-    await expect(page.locator('#lastUpdated')).toHaveText(
-      /^(Unavailable|[A-Za-z]{3,}\s+\d{1,2},\s+\d{4})$/
+    const revisionDate = page.locator('footer time#lastUpdated');
+
+    await expect(revisionDate).toBeVisible();
+
+    await expect(page.locator('footer')).toContainText(
+      'Resume last revised:'
     );
+
+    // Validate the machine-readable date format.
+    await expect(revisionDate).toHaveAttribute(
+      'datetime',
+      /^\d{4}-\d{2}-\d{2}$/
+    );
+
+    const machineDate = await revisionDate.getAttribute('datetime');
+
+    // Convert the HTML date into a JavaScript Date object.
+    const parsedDate = new Date(`${machineDate}T00:00:00Z`);
+
+    // Reject invalid calendar dates.
+    expect(
+      Number.isNaN(parsedDate.getTime()),
+      'Resume revision date must be valid'
+    ).toBe(false);
+
+    expect(
+      parsedDate.toISOString().slice(0, 10),
+      'Resume revision date must represent a real calendar date'
+    ).toBe(machineDate);
+
+    // Generate the expected human-readable date.
+    const expectedDate = parsedDate.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+
+    // Verify both date representations agree.
+    await expect(revisionDate).toHaveText(expectedDate);
 
     // Diagnostic output identifies HTTP 4xx/5xx resources.
     console.log('HTTP error responses:', failedResponses);
@@ -171,95 +208,139 @@ test.describe('Resume site - smoke + quality gate', () => {
   });
 
 
-  // =====================================================
-  // TEST 002 — GITHUB API FAILURE / NEGATIVE TEST
+    // =====================================================
+  // TEST 002 - REVISION DATE AND VIEW COUNTER INDEPENDENCE
   // =====================================================
 
-  test('displays a neutral fallback when GitHub API fails', async ({
+  test('preserves the resume revision date without GitHub API requests and increments the view counter', async ({
     page,
   }) => {
 
     /*
      * Test objective:
      *
-     * Verify the resume does not display an inaccurate
-     * update date when the GitHub API is unavailable.
+     * Verify the resume revision date is independent
+     * of GitHub repository activity.
      *
-     * Simulate HTTP 503 Service Unavailable.
+     * Confirm that refreshing the page increments
+     * the device-local view counter without changing
+     * the resume revision date.
      */
 
-    let interceptedRequests = 0;
+    const githubRequests: string[] = [];
 
-    // Intercept the API before navigating to the website.
-    await page.route(
-      /https:\/\/api\.github\.com\/repos\/vivaciousdove\/myresume\/commits(?:\?.*)?$/,
-      async (route) => {
+    // Monitor outgoing GitHub API requests.
+    page.on('request', (request) => {
+      const url = new URL(request.url());
 
-        interceptedRequests++;
-
-        await route.fulfill({
-          status: 503,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            message: 'Service Unavailable',
-          }),
-        });
-
+      if (url.hostname === 'api.github.com') {
+        githubRequests.push(request.url());
       }
-    );
+    });
 
-    // Load the resume while the simulated API failure is active.
+    // =====================================================
+    // INITIAL PAGE LOAD
+    // =====================================================
+
     await page.goto('/', {
-      waitUntil: 'domcontentloaded',
+      waitUntil: 'load',
+    });
+
+    const revisionDate = page.locator('footer time#lastUpdated');
+
+    const viewCounter = page.locator('#viewCount');
+
+    await expect(revisionDate).toBeVisible();
+
+    await expect(viewCounter).toBeVisible();
+
+    // Capture the initial revision date.
+    const initialDate = (
+      await revisionDate.innerText()
+    ).trim();
+
+    const initialMachineDate =
+      await revisionDate.getAttribute('datetime');
+
+    expect(initialDate).not.toBe('');
+
+    expect(initialMachineDate).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/
+    );
+
+    // Validate and capture the initial view count.
+    await expect(viewCounter).toHaveText(/^\d+$/);
+
+    const initialViews = Number(
+      await viewCounter.innerText()
+    );
+
+    expect(initialViews).toBeGreaterThan(0);
+
+    // =====================================================
+    // REFRESH THE PAGE
+    // =====================================================
+
+    await page.reload({
+      waitUntil: 'load',
     });
 
     // =====================================================
-    // VERIFY API INTERCEPTION
+    // VERIFY REVISION DATE REMAINS UNCHANGED
     // =====================================================
 
-    await expect.poll(
-      () => interceptedRequests,
-      {
-        message: 'Expected GitHub API request was not intercepted',
-      }
-    ).toBeGreaterThan(0);
+    await expect(revisionDate).toBeVisible();
 
-    // =====================================================
-    // VERIFY GRACEFUL ERROR HANDLING
-    // =====================================================
+    await expect(revisionDate).toHaveText(initialDate);
 
-    const lastUpdated = page.locator('#lastUpdated');
-
-    await expect(lastUpdated).toBeVisible();
-
-    // The website must not fabricate an update date.
-    await expect(lastUpdated).toHaveText('Unavailable');
-
-    // =====================================================
-    // VERIFY RESUME REMAINS FUNCTIONAL
-    // =====================================================
-
-    await expect(page.locator('body')).toContainText(
-      /Todd Conner/i
+    await expect(revisionDate).toHaveAttribute(
+      'datetime',
+      initialMachineDate!
     );
 
-    const pdfLink = page.getByRole('link', {
-      name: /download pdf/i,
+    // =====================================================
+    // VERIFY VIEW COUNTER INCREMENTS
+    // =====================================================
+
+    await expect(viewCounter).toHaveText(
+      String(initialViews + 1)
+    );
+
+    // =====================================================
+    // VERIFY LOCAL STORAGE PERSISTENCE
+    // =====================================================
+
+    const storedViews = await page.evaluate(() => {
+      return localStorage.getItem('resume_view_count');
     });
 
-    await expect(pdfLink).toBeVisible();
-
-    await expect(pdfLink).toHaveAttribute(
-      'href',
-      './assets/todd_conner_qa.pdf'
+    expect(storedViews).toBe(
+      String(initialViews + 1)
     );
+
+    // =====================================================
+    // VERIFY GITHUB API INDEPENDENCE
+    // =====================================================
+
+    expect(
+      githubRequests,
+      'Resume must not request the GitHub API during page load or refresh'
+    ).toEqual([]);
 
     // =====================================================
     // TEST EVIDENCE
     // =====================================================
 
+    console.log({
+      RevisionDate: initialDate,
+      MachineDate: initialMachineDate,
+      InitialViews: initialViews,
+      UpdatedViews: initialViews + 1,
+      GitHubAPIRequests: githubRequests.length,
+    });
+
     await page.screenshot({
-      path: 'test-results/resume-api-failure-debug.png',
+      path: 'test-results/resume-revision-debug.png',
       fullPage: true,
     });
 
