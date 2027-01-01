@@ -10,6 +10,10 @@ blob-report/
 .env
 .env.*
 
+# Private resume exports
+private/
+*_application.pdf
+
 # OS/editor files
 .DS_Store
 Thumbs.db
